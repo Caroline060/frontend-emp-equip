@@ -1,19 +1,23 @@
 "use strict";
 
+// URL base da API
 const API_URL = "http://localhost:3000";
 
+// Quando o DOM estiver carregado
 document.addEventListener("DOMContentLoaded", () => {
   const tbody = document.querySelector("#emprestimosTable tbody");
 
+  // Botão Voltar → retorna ao menu principal
   document.getElementById("btnVoltar").addEventListener("click", () => {
     window.location.href = "../menu.html";
   });
 
+  // Botão Novo → vai para página de cadastro
   document.getElementById("btnNovo").addEventListener("click", () => {
     window.location.href = "emprestimoCadastro.html";
   });
 
-  // delegação para botões dinâmicos
+  // Delegação de eventos para botões dinâmicos dentro da tabela
   tbody.addEventListener("click", (ev) => {
     const btn = ev.target.closest("button[data-action]");
     if (!btn) return;
@@ -27,9 +31,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // Carrega os empréstimos ao iniciar a página
   carregarEmprestimos();
 });
 
+// Converte data ISO para formato BR (DD/MM/YYYY)
 function isoToBR(iso) {
   if (!iso) return "-";
   const s = String(iso);
@@ -40,6 +46,7 @@ function isoToBR(iso) {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+// Busca lista de empréstimos no backend e exibe na tabela
 async function carregarEmprestimos() {
   const tbody = document.querySelector("#emprestimosTable tbody");
   tbody.innerHTML = `<tr><td colspan="9">Carregando...</td></tr>`;
@@ -60,39 +67,40 @@ async function carregarEmprestimos() {
       return;
     }
 
-  const norm = (e) => {
-    // pega o flag bruto em qualquer nome que vier
-    const rawFlag = e.estaEmAtraso ?? e.em_atraso ?? e.atrasado ?? e.esta_atrasado;
-    // normaliza booleano OU calcula por data se vier nulo/indefinido
-    let atrasado;
-    if (rawFlag !== undefined && rawFlag !== null) {
-      atrasado = toBool(rawFlag);
-    } else {
-      atrasado = isOverdue(
-        e.dataPrevistaDevolucao ?? e.data_prevista_devolucao,
-        e.dataRealDevolucao ?? e.data_real_devolucao,
-        e.status
-      );
-  }
+    // Função para normalizar os dados recebidos da API
+    const norm = (e) => {
+      const rawFlag = e.estaEmAtraso ?? e.em_atraso ?? e.atrasado ?? e.esta_atrasado;
+      let atrasado;
 
-  return {
-    idEmprestimo: e.idEmprestimo ?? e.id_emprestimo ?? e.id,
-    dataEmprestimo: e.dataEmprestimo ?? e.data_emprestimo ?? null,
-    dataPrevistaDevolucao: e.dataPrevistaDevolucao ?? e.data_prevista_devolucao ?? null,
-    dataRealDevolucao: e.dataRealDevolucao ?? e.data_real_devolucao ?? null,
-    status: e.status ?? "",
-    estaEmAtraso: atrasado,
-    usuario: {
-      idUsuario: e.usuario?.idUsuario ?? e.usuario?.id_usuario ?? null,
-      nome: e.usuario?.nome ?? ""
-    },
-    equipamento: {
-      idEquipamento: e.equipamento?.idEquipamento ?? e.equipamento?.id_equipamento ?? null,
-      nome: e.equipamento?.nome ?? ""
-    }
-  };
-};
+      if (rawFlag !== undefined && rawFlag !== null) {
+        atrasado = toBool(rawFlag);
+      } else {
+        atrasado = isOverdue(
+          e.dataPrevistaDevolucao ?? e.data_prevista_devolucao,
+          e.dataRealDevolucao ?? e.data_real_devolucao,
+          e.status
+        );
+      }
 
+      return {
+        idEmprestimo: e.idEmprestimo ?? e.id_emprestimo ?? e.id,
+        dataEmprestimo: e.dataEmprestimo ?? e.data_emprestimo ?? null,
+        dataPrevistaDevolucao: e.dataPrevistaDevolucao ?? e.data_prevista_devolucao ?? null,
+        dataRealDevolucao: e.dataRealDevolucao ?? e.data_real_devolucao ?? null,
+        status: e.status ?? "",
+        estaEmAtraso: atrasado,
+        usuario: {
+          idUsuario: e.usuario?.idUsuario ?? e.usuario?.id_usuario ?? null,
+          nome: e.usuario?.nome ?? ""
+        },
+        equipamento: {
+          idEquipamento: e.equipamento?.idEquipamento ?? e.equipamento?.id_equipamento ?? null,
+          nome: e.equipamento?.nome ?? ""
+        }
+      };
+    };
+
+    // Limpa tabela e insere os dados normalizados
     tbody.innerHTML = "";
     emprestimos.forEach((e) => {
       const n = norm(e);
@@ -109,7 +117,7 @@ async function carregarEmprestimos() {
         <td>${isoToBR(n.dataPrevistaDevolucao)}</td>
         <td>${isoToBR(n.dataRealDevolucao)}</td>
         <td>${statusExibicao}</td>
-          <td><span class="badge ${situacaoClasse}">${situacaoTexto}</span></td>
+        <td><span class="badge ${situacaoClasse}">${situacaoTexto}</span></td>
         <td class="acoes">
           <button class="btn-acao btn-editar" data-action="edit" data-id="${n.idEmprestimo}">Editar</button>
           <button class="btn-acao btn-excluir" data-action="delete" data-id="${n.idEmprestimo}">Excluir</button>
@@ -117,12 +125,14 @@ async function carregarEmprestimos() {
       `;
       tbody.appendChild(tr);
     });
+
   } catch (err) {
     console.error("Erro ao carregar empréstimos:", err);
     tbody.innerHTML = `<tr><td colspan="9">Erro ao carregar (veja o console).</td></tr>`;
   }
 }
 
+// Exclui um empréstimo pelo ID
 async function deletarEmprestimo(idEmprestimo) {
   if (!confirm("Deseja realmente excluir este empréstimo?")) return;
   try {
@@ -136,10 +146,12 @@ async function deletarEmprestimo(idEmprestimo) {
   } catch (err) {
     console.error("Erro ao excluir empréstimo:", err);
     alert("Erro ao excluir empréstimo (ver console).");
-  } 
+  }
 }
 
-// --- helpers robustos ---
+// --- Funções auxiliares ---
+
+// Converte valores para booleano de forma segura
 function toBool(v) {
   if (typeof v === "boolean") return v;
   if (typeof v === "number") return v !== 0;
@@ -148,9 +160,10 @@ function toBool(v) {
     if (["true", "1", "sim", "yes", "y"].includes(s)) return true;
     if (["false", "0", "nao", "não", "no", "n", "", "null", "undefined"].includes(s)) return false;
   }
-  return false; // default seguro
+  return false;
 }
 
+// Converte string de data para objeto Date (somente data)
 function parseDateOnly(val) {
   if (!val) return null;
   const s = String(val);
@@ -158,12 +171,11 @@ function parseDateOnly(val) {
   const m = Number(s.slice(5, 7)) - 1;
   const d = Number(s.slice(8, 10));
   if (Number.isNaN(y) || Number.isNaN(m) || Number.isNaN(d)) return null;
-  // cria Date no fuso local, sem horário
   return new Date(y, m, d);
 }
 
+// Verifica se o empréstimo está em atraso
 function isOverdue(dataPrevistaDevolucao, dataRealDevolucao, status) {
-  // concluído nunca está em atraso
   if ((status || "").toLowerCase() === "concluido") return false;
   if (dataRealDevolucao) return false;
   const due = parseDateOnly(dataPrevistaDevolucao);

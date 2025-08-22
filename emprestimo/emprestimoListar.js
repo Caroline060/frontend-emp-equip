@@ -1,7 +1,7 @@
 "use strict";
 
-// URL base da API
-const API_URL = "http://localhost:3000";
+//const API_URL = "http://localhost:3000";
+const API_URL = "https://backend-emp-equip.onrender.com/";
 
 // Quando o DOM estiver carregado
 document.addEventListener("DOMContentLoaded", () => {
